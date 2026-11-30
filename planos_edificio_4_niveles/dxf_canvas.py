@@ -29,6 +29,8 @@ def _clasificar(rgb):
     r, g, b = rgb
     if r > 0.97 and g > 0.97 and b > 0.97:
         return None                                    # blanco: se omite (sólo enmascaraba)
+    if r > 0.7 and b > 0.5 and g < 0.3:
+        return ('RUTA_CRITICA', 6, None)               # magenta
     if b > 0.6 and r < 0.2:
         return ('AGUA_FRIA', 140, None)
     if r > 0.7 and g < 0.3:
@@ -74,7 +76,7 @@ class DXFCanvas:
         self.doc.header['$LWDISPLAY'] = 1
         self.msp = self.doc.modelspace()
         for nom, aci in (('LINEAS', 7), ('GRIS', 8), ('GRIS_CLARO', 9), ('AGUA_FRIA', 140),
-                         ('AGUA_CALIENTE', 1), ('TOMA_MUNICIPAL', 3), ('RELLENO_AGUA', 254),
+                         ('AGUA_CALIENTE', 1), ('RUTA_CRITICA', 6), ('TOMA_MUNICIPAL', 3), ('RELLENO_AGUA', 254),
                          ('RELLENO_GRIS', 254), ('TEXTO', 7)):
             if nom not in self.doc.layers:
                 self.doc.layers.add(nom, color=aci)

@@ -53,6 +53,11 @@ SUCC = (12.0, -2.8)
 TOMA_X = 16.5
 
 
+MAGENTA = colors.Color(0.85, 0.0, 0.75)
+CRIT_APT, CRIT_LEV = 'C', 3          # Depto. 403 (el 404 es simétrico)
+CRIT_FIX = (0.7, 9.7, 1.00)          # salida de lavadora (coordenadas del depto A)
+
+
 def M(apt, x, y):
     if apt in ('B', 'D'):
         x = BX - x
@@ -640,7 +645,8 @@ def leyenda(c, x, y):
              ('lin', VERDE, None, 'Toma municipal / llenado de cisterna'),
              ('pto', AZUL, None, 'Salida a mueble'),
              ('sub', AZUL, None, 'Montante (subida de agua fría)'),
-             ('med', AZUL, None, 'Llave de paso + medidor por depto.')]
+             ('med', AZUL, None, 'Llave de paso + medidor por depto.'),
+             ('lin', MAGENTA, None, 'Ruta crítica al punto más alejado y alto')]
     for tipo, col, dash, s in items:
         c.saveState(); c.setStrokeColor(col); c.setFillColor(col); lw(c, 0.5)
         if tipo == 'lin':
@@ -654,6 +660,9 @@ def leyenda(c, x, y):
         elif tipo == 'med':
             lw(c, 0.2); c.setFillColor(colors.white); c.circle(x + 5, y + 0.8, 1.0, fill=1)
         c.restoreState()
+        if col is MAGENTA:
+            c.saveState(); lw(c, 1.0); c.setStrokeColor(MAGENTA); c.line(x, y + 0.8, x + 10, y + 0.8)
+            c.restoreState()
         texto(c, x + 13, y, s, 2.0)
         y -= 4.2
     return y
@@ -716,6 +725,10 @@ def lamina_IH01(c):
     texto(c, px + 2.0, py - 3.2, 'Toma municipal + medidor', 1.4, 'Helvetica-Bold', col=VERDE)
     px, py = v1.p(RIS_F[0], 3.0)
     texto(c, px - 0.6, py, 'Línea enterrada Ø64', 1.3, 'Helvetica-Bold', 'c', AZUL, rot=90)
+    linea_m(c, v1, [(14.3, -2.0), (14.3, -0.7), (RIS_R[0], -0.7), RIS_R], 1.0, MAGENTA)
+    linea_m(c, v1, [SUCC, (13.5, SUCC[1]), (13.5, -3.4), (14.3, -3.4), (14.3, -2.0)], 1.0, MAGENTA)
+    px, py = v1.p(RIS_R[0] + 0.3, 6.3)
+    texto(c, px + 0.6, py, 'Ruta crítica a M-2', 1.4, 'Helvetica-Bold', 'c', MAGENTA, rot=90)
     cotas(c, v1, True)
     titulo_dibujo(c, 28, 26, 'INST. HIDRÁULICA  ·  PLANTA BAJA',
                   'Esc. 1:125   Cisterna, equipo de bombeo, línea a montantes y deptos. 101-104')
@@ -725,6 +738,16 @@ def lamina_IH01(c):
     for (rx, ry), s in ((RIS_F, 'M-1'), (RIS_R, 'M-2')):
         px, py = v2.p(rx, ry)
         texto(c, px + 1.6, py + (1.2 if ry > 12 else -2.4), s, 1.4, 'Helvetica-Bold', 'l', AZUL)
+    ax, ay = M(CRIT_APT, *A0)
+    fx, fy = M(CRIT_APT, CRIT_FIX[0], CRIT_FIX[1])
+    linea_m(c, v2, [RIS_R, (ax, ay), (fx, fy)], 1.0, MAGENTA)
+    px, py = v2.p(fx, fy)
+    c.saveState(); lw(c, 0.35); c.setStrokeColor(MAGENTA); c.setFillColor(colors.white)
+    c.circle(px, py, 1.5, fill=1); c.setFillColor(MAGENTA); c.circle(px, py, 0.6, fill=1); c.restoreState()
+    x0p = v2.p(0, 0)[0] - 1.5
+    c.saveState(); lw(c, 0.12); c.setStrokeColor(MAGENTA); c.line(px - 1.5, py, x0p, py); c.restoreState()
+    texto(c, x0p - 0.5, py + 0.8, 'PUNTO CRÍTICO (N3)', 1.5, 'Helvetica-Bold', 'r', MAGENTA)
+    texto(c, x0p - 0.5, py - 1.6, 'Lavadora Depto. 403', 1.4, al='r', col=MAGENTA)
     cotas(c, v2, False)
     titulo_dibujo(c, 280, 113, 'INST. HIDRÁULICA  ·  PLANTA TIPO',
                   'Esc. 1:125   Niveles 1, 2 y 3 (red idéntica en los tres niveles)')
@@ -745,6 +768,71 @@ def lamina_IH01(c):
 # ----------------------------------------------------------------------
 #  ISOMÉTRICOS
 # ----------------------------------------------------------------------
+def ruta_critica():
+    """Puntos (x, y, z, nivel) de la ruta crítica, desde la succión en la cisterna
+    hasta la salida más alejada y alta. Devuelve también la longitud por tramos."""
+    sx, sy = SUCC
+    ax, ay = M(CRIT_APT, *A0)
+    fx, fy = M(CRIT_APT, CRIT_FIX[0], CRIT_FIX[1])
+    rx, ry = RIS_R
+    equipo = [(sx, sy, C_FONDO - 0.15, 0), (sx, sy, 0.3, 0), (13.5, sy, 0.3, 0), (13.5, -3.4, 0.3, 0),
+              (14.3, -3.4, 0.3, 0), (14.3, -2.0, 0.3, 0)]
+    linea = [(14.3, -0.7, 0.3, 0), (14.3, -0.7, -0.3, 0), (rx, -0.7, -0.3, 0), (rx, ry, -0.3, 0)]
+    montante = [(rx, ry, ZP, lev) for lev in range(4)]
+    depto = [(ax, ay, ZP, CRIT_LEV), (8.0, ay, ZP, CRIT_LEV)]
+    # recorrido interno: A0 -> W.C. -> regadera -> medio baño -> cocina -> lavadora
+    depto += [(fx, fy, ZP, CRIT_LEV), (fx, fy, CRIT_FIX[2], CRIT_LEV)]
+    return equipo, linea, montante, depto
+
+
+def _long(pts):
+    import math
+    t = [(p[0], p[1], p[3] * 3.0 + p[2]) for p in pts]
+    return sum(math.dist(a, b) for a, b in zip(t, t[1:]))
+
+
+def datos_ruta():
+    eq, li, mo, de = ruta_critica()
+    l_eq = _long(eq)
+    l_li = _long([eq[-1]] + li)
+    l_mo = _long([li[-1]] + mo)
+    l_de = _long([mo[-1]] + de)
+    return dict(equipo=l_eq, linea=l_li, montante=l_mo, depto=l_de, total=l_eq + l_li + l_mo + l_de,
+                cota=CRIT_LEV * 3.0 + CRIT_FIX[2], desnivel=CRIT_LEV * 3.0 + CRIT_FIX[2] - (C_FONDO + 0.2))
+
+
+def dibujar_ruta_iso(c, I, solo_equipo=False, w=1.1, rotulo=True):
+    eq, li, mo, de = ruta_critica()
+    pts = eq + (li[:3] if solo_equipo else li + mo + de)
+    iso_linea(c, I, pts, w, MAGENTA)
+    if solo_equipo or not rotulo:
+        return
+    q = I.p(*de[-1])
+    c.saveState(); lw(c, 0.4); c.setStrokeColor(MAGENTA); c.setFillColor(colors.white)
+    c.circle(q[0], q[1], 1.8, fill=1); c.setFillColor(MAGENTA); c.circle(q[0], q[1], 0.8, fill=1)
+    lw(c, 0.15); c.line(q[0] - 1.6, q[1] + 1.0, q[0] - 18, q[1] + 16); c.restoreState()
+    texto(c, q[0] - 18.5, q[1] + 18.6, 'PUNTO CRÍTICO', 2.2, 'Helvetica-Bold', 'r', MAGENTA)
+    texto(c, q[0] - 18.5, q[1] + 16.0, 'Lavadora Depto. %s · +%.2f' % (depto_nombre(CRIT_LEV, CRIT_APT),
+                                                                     datos_ruta()['cota']), 1.8, al='r', col=MAGENTA)
+
+
+def nota_ruta(c, x, y, t=1.9):
+    d = datos_ruta()
+    return parrafo(c, x, y, [
+        '**RUTA CRÍTICA (en magenta)',
+        'Punto más alejado y alto desde la cisterna: salida de la lavadora',
+        'del Depto. %s, Nivel 3 (cota +%.2f). El Depto. %s es simétrico.' % (
+            depto_nombre(CRIT_LEV, CRIT_APT), d['cota'], depto_nombre(CRIT_LEV, 'D')),
+        'Recorrido: cisterna > succión > B-1 > línea enterrada > montante M-2 >',
+        'Nivel 3 > medidor del depto. > baños > cocina > lavadora.',
+        'Longitudes medidas en el dibujo (sin accesorios):',
+        '   cisterna y equipo %.1f m · línea enterrada %.1f m · montante %.1f m' % (
+            d['equipo'], d['linea'], d['montante']),
+        '   dentro del depto. %.1f m · TOTAL %.1f m' % (d['depto'], d['total']),
+        'Desnivel desde el nivel mínimo de succión (%.2f): %.2f m' % (C_FONDO + 0.2, d['desnivel']),
+    ], t, col=NEGRO)
+
+
 def poly_iso(c, I, pts, w=0.45, col=AZUL, dash=None):
     iso_linea(c, I, pts, w, col, dash)
 
@@ -902,6 +990,8 @@ def lamina_IH02(c):
         X, Y = M(apt, 3.0, 9.7)
         q = I.p(X, Y, ZP, 3)
         texto(c, q[0], q[1] + 1.2, depto_nombre(3, apt), 1.6, 'Helvetica-Bold', 'c')
+    dibujar_ruta_iso(c, I)
+    nota_ruta(c, 24, 372, 1.85)
     for lev in range(4):
         q = I.p(RIS_F[0], RIS_F[1], ZP, lev)
         x0 = 24
@@ -915,6 +1005,7 @@ def lamina_IH02(c):
     leyenda(c, 380, 392)
     D = Iso(145, 120, 17, 0)
     iso_cisterna(c, D, True)
+    dibujar_ruta_iso(c, D, solo_equipo=True, w=1.4)
     titulo_dibujo(c, 300, 322, 'DETALLE ISOMÉTRICO: CISTERNA Y EQUIPO', 'Sin escala')
     parrafo(c, 300, 60, [
         '**CISTERNA',
@@ -948,6 +1039,13 @@ def lamina_IH03(c):
     q = I.p(rx, ry, 3.4, 0)
     texto(c, q[0] + 1.5, q[1] + 0.8, 'Montante M-1', 2.0, 'Helvetica-Bold', col=AZUL)
     red_depto_iso(c, I, 'A', 0, rot=True, t=1.9, ac=True, w=0.45)
+    iso_linea(c, I, [(RIS_F[0], RIS_F[1], -0.8), (RIS_F[0], RIS_F[1], ZP), (A0[0], A0[1], ZP),
+                     (CRIT_FIX[0], CRIT_FIX[1], ZP), CRIT_FIX], 1.2, MAGENTA)
+    q = I.p(*CRIT_FIX)
+    c.saveState(); lw(c, 0.4); c.setStrokeColor(MAGENTA); c.setFillColor(colors.white)
+    c.circle(q[0], q[1], 1.8, fill=1); c.setFillColor(MAGENTA); c.circle(q[0], q[1], 0.8, fill=1); c.restoreState()
+    texto(c, q[0] - 3, q[1] - 6, 'Punto crítico del edificio en el Depto. 403/404 (Nivel 3)', 1.8,
+          'Helvetica-Bold', 'l', MAGENTA)
     for (a, b, s) in (((9.25, 6.65), (9.25, 8.2), 'AC Ø19'), ((6.1, 8.2), (5.2, 8.2), 'AC Ø13'),
                       ((9.25, 6.65), (9.25, 5.4), 'AC Ø13')):
         rot_iso(c, I, (*a, ZPC), (*b, ZPC), s, 1.7, ROJO, abajo=True)
